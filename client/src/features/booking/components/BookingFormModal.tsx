@@ -282,7 +282,7 @@ export function BookingFormModal({
               id="customer-name"
               type="text"
               autoComplete="name"
-              placeholder="e.g. Arjun"
+              placeholder="e.g. Maverick"
               aria-invalid={Boolean(errors.name)}
               className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500"
               {...register('name')}

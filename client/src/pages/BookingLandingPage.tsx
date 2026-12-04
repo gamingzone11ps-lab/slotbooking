@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Gamepad2, Phone, ShieldCheck, Users } from 'lucide-react';
+import { Clock, Gamepad2, Phone, Users } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { BookingConfirmation } from '../features/booking/components/BookingConfirmation';
@@ -190,10 +190,7 @@ export function BookingLandingPage() {
                   <Users className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
                   Max {config.maxVenueCapacity} people in venue
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                  No login required
-                </span>
+
               </div>
             </section>
 
