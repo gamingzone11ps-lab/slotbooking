@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   Gamepad2,
   IndianRupee,
   Phone,
@@ -13,17 +14,46 @@ import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import type { ConfirmedBooking } from '../types';
 import { formatReadableDate, formatTime12h } from '../utils/dateAndPrice';
+import { downloadBookingPass } from '../utils/bookingPassImage';
 
 interface BookingConfirmationProps {
   booking: ConfirmedBooking;
   onBookAnother: () => void;
 }
 
+const autoDownloadedRefs = new Set<string>();
+
 export function BookingConfirmation({
   booking,
   onBookAnother
 }: BookingConfirmationProps) {
   const [copied, setCopied] = useState(false);
+  const [downloadStatus, setDownloadStatus] = useState<
+    'idle' | 'downloading' | 'downloaded' | 'error'
+  >('idle');
+
+  useEffect(() => {
+    if (autoDownloadedRefs.has(booking.bookingReference)) {
+      setDownloadStatus('downloaded');
+      return;
+    }
+
+    autoDownloadedRefs.add(booking.bookingReference);
+    setDownloadStatus('downloading');
+    downloadBookingPass(booking)
+      .then(() => setDownloadStatus('downloaded'))
+      .catch(() => setDownloadStatus('error'));
+  }, [booking]);
+
+  const handleManualDownload = async () => {
+    setDownloadStatus('downloading');
+    try {
+      await downloadBookingPass(booking);
+      setDownloadStatus('downloaded');
+    } catch {
+      setDownloadStatus('error');
+    }
+  };
 
   const handleCopyRef = async () => {
     try {
@@ -132,10 +162,14 @@ export function BookingConfirmation({
           </div>
         </dl>
 
-        {/* Shop contact & screenshot tip */}
+        {/* Shop contact & pass download status */}
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3.5 text-xs text-zinc-300 space-y-2">
-          <p className="text-zinc-400">
-            Tip: Take a screenshot of this confirmation for quick check-in.
+          <p className="text-emerald-300/90">
+            {downloadStatus === 'downloading'
+              ? 'Saving your booking pass PNG...'
+              : downloadStatus === 'downloaded'
+                ? 'Your booking pass has been downloaded automatically. Present the Booking ID at the counter.'
+                : 'Tap "Download Booking Pass" below to save your Booking ID for counter verification.'}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <span className="font-medium text-white">{booking.shop.name}</span>
@@ -149,9 +183,23 @@ export function BookingConfirmation({
           </div>
         </div>
 
-        <Button variant="secondary" size="lg" fullWidth onClick={onBookAnother}>
-          Book Another Session
-        </Button>
+        <div className="space-y-2.5">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={downloadStatus === 'downloading'}
+            onClick={handleManualDownload}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {downloadStatus === 'downloading'
+              ? 'Saving Pass...'
+              : 'Download Booking Pass (PNG)'}
+          </Button>
+          <Button variant="secondary" size="lg" fullWidth onClick={onBookAnother}>
+            Book Another Session
+          </Button>
+        </div>
       </Card>
     </div>
   );
