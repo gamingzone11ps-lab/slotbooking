@@ -51,6 +51,7 @@ const envSchema = z
       .string()
       .min(32, 'ADMIN_SESSION_SECRET must be at least 32 characters long'),
     COOKIE_SECURE: booleanFromString.optional(),
+    COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).optional(),
     BACKUP_DIR: z.string().default('./backups'),
     BACKUP_RETENTION_COUNT: z.coerce.number().int().min(1).max(365).default(14),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional()
@@ -108,6 +109,16 @@ export function parseEnv(rawEnv = process.env) {
       ? parsed.COOKIE_SECURE
       : parsed.NODE_ENV === 'production';
 
+  const cookieSameSite =
+    parsed.COOKIE_SAMESITE ??
+    (parsed.NODE_ENV === 'production' && cookieSecure ? 'none' : 'lax');
+
+  if (cookieSameSite === 'none' && !cookieSecure) {
+    throw new Error(
+      'Environment validation failed: COOKIE_SECURE must be true when COOKIE_SAMESITE=none'
+    );
+  }
+
   const allowedOrigins = parsed.CLIENT_ORIGIN.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -115,6 +126,7 @@ export function parseEnv(rawEnv = process.env) {
   return {
     ...parsed,
     COOKIE_SECURE: cookieSecure,
+    COOKIE_SAMESITE: cookieSameSite,
     ALLOWED_ORIGINS: allowedOrigins,
     ACTIVE_MONGODB_URI:
       parsed.NODE_ENV === 'test' ? parsed.MONGODB_TEST_URI : parsed.MONGODB_URI,

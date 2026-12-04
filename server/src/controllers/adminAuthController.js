@@ -1,10 +1,13 @@
 import { sendSuccess } from '../utils/apiResponse.js';
 import {
   clearAuthCookies,
-  setAuthCookies
+  CSRF_COOKIE,
+  setAuthCookies,
+  setCsrfCookie
 } from '../middleware/adminAuth.js';
 import {
   changeAdminPassword,
+  generateCsrfToken,
   loginAdmin
 } from '../services/authService.js';
 import {
@@ -27,27 +30,46 @@ export function createAdminAuthController(env) {
         setAuthCookies(res, {
           token: result.token,
           csrfToken: result.csrfToken,
-          cookieSecure: env.COOKIE_SECURE
+          cookieSecure: env.COOKIE_SECURE,
+          sameSite: env.COOKIE_SAMESITE
         });
 
-        return sendSuccess(res, { admin: result.admin }, 'Logged in successfully.');
+        return sendSuccess(
+          res,
+          { admin: result.admin, csrfToken: result.csrfToken },
+          'Logged in successfully.'
+        );
       } catch (err) {
         return next(err);
       }
     },
 
     handleLogout(_req, res) {
-      clearAuthCookies(res, { cookieSecure: env.COOKIE_SECURE });
+      clearAuthCookies(res, {
+        cookieSecure: env.COOKIE_SECURE,
+        sameSite: env.COOKIE_SAMESITE
+      });
       return sendSuccess(res, { loggedOut: true }, 'Logged out.');
     },
 
     handleMe(req, res) {
+      let csrfToken = req.cookies?.[CSRF_COOKIE];
+      if (!csrfToken) {
+        csrfToken = generateCsrfToken();
+        setCsrfCookie(res, {
+          csrfToken,
+          cookieSecure: env.COOKIE_SECURE,
+          sameSite: env.COOKIE_SAMESITE
+        });
+      }
+
       return sendSuccess(res, {
         admin: {
           id: req.adminUser.id,
           username: req.adminUser.username,
           lastLoginAt: req.adminUser.lastLoginAt
-        }
+        },
+        csrfToken
       });
     },
 
@@ -65,12 +87,13 @@ export function createAdminAuthController(env) {
         setAuthCookies(res, {
           token: result.token,
           csrfToken: result.csrfToken,
-          cookieSecure: env.COOKIE_SECURE
+          cookieSecure: env.COOKIE_SECURE,
+          sameSite: env.COOKIE_SAMESITE
         });
 
         return sendSuccess(
           res,
-          { passwordUpdated: true },
+          { passwordUpdated: true, csrfToken: result.csrfToken },
           'Password updated successfully.'
         );
       } catch (err) {

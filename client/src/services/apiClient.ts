@@ -34,6 +34,12 @@ export class ApiError extends Error {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1';
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setInMemoryCsrfToken(token: string | null) {
+  inMemoryCsrfToken = token;
+}
+
 function getCookie(name: string): string | null {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
@@ -52,7 +58,7 @@ export async function apiRequest<T>(
   }
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrfToken = getCookie('gz_csrf');
+    const csrfToken = getCookie('gz_csrf') || inMemoryCsrfToken;
     if (csrfToken) {
       headers.set('X-CSRF-Token', csrfToken);
     }

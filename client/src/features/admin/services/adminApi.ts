@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../services/apiClient';
+import { apiRequest, setInMemoryCsrfToken } from '../../../services/apiClient';
 import type {
   AdminBooking,
   AdminBookingsFilter,
@@ -20,32 +20,52 @@ export async function loginAdmin(payload: {
   username: string;
   password: string;
 }): Promise<AdminUser> {
-  const data = await apiRequest<{ admin: AdminUser }>('/admin/auth/login', {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  });
+  const data = await apiRequest<{ admin: AdminUser; csrfToken?: string }>(
+    '/admin/auth/login',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }
+  );
+  if (data.csrfToken) {
+    setInMemoryCsrfToken(data.csrfToken);
+  }
   return data.admin;
 }
 
-export function logoutAdmin(): Promise<{ loggedOut: boolean }> {
-  return apiRequest<{ loggedOut: boolean }>('/admin/auth/logout', {
+export async function logoutAdmin(): Promise<{ loggedOut: boolean }> {
+  const res = await apiRequest<{ loggedOut: boolean }>('/admin/auth/logout', {
     method: 'POST'
   });
+  setInMemoryCsrfToken(null);
+  return res;
 }
 
 export async function getAdminMe(): Promise<AdminUser> {
-  const data = await apiRequest<{ admin: AdminUser }>('/admin/auth/me');
+  const data = await apiRequest<{ admin: AdminUser; csrfToken?: string }>(
+    '/admin/auth/me'
+  );
+  if (data.csrfToken) {
+    setInMemoryCsrfToken(data.csrfToken);
+  }
   return data.admin;
 }
 
-export function changeAdminPassword(payload: {
+export async function changeAdminPassword(payload: {
   currentPassword: string;
   newPassword: string;
 }): Promise<{ passwordUpdated: boolean }> {
-  return apiRequest<{ passwordUpdated: boolean }>('/admin/auth/change-password', {
+  const data = await apiRequest<{
+    passwordUpdated: boolean;
+    csrfToken?: string;
+  }>('/admin/auth/change-password', {
     method: 'POST',
     body: JSON.stringify(payload)
   });
+  if (data.csrfToken) {
+    setInMemoryCsrfToken(data.csrfToken);
+  }
+  return { passwordUpdated: data.passwordUpdated };
 }
 
 export function getDashboardSummary(): Promise<DashboardSummary> {

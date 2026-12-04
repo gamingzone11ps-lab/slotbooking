@@ -6,35 +6,42 @@ export const ADMIN_TOKEN_COOKIE = 'gz_admin_token';
 export const CSRF_COOKIE = 'gz_csrf';
 const COOKIE_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
-export function setAuthCookies(res, { token, csrfToken, cookieSecure }) {
-  res.cookie(ADMIN_TOKEN_COOKIE, token, {
-    httpOnly: true,
-    secure: cookieSecure,
-    sameSite: 'lax',
-    path: '/api/v1',
-    maxAge: COOKIE_MAX_AGE_MS
-  });
-
+export function setCsrfCookie(res, { csrfToken, cookieSecure, sameSite = 'lax' }) {
   res.cookie(CSRF_COOKIE, csrfToken, {
     httpOnly: false,
     secure: cookieSecure,
-    sameSite: 'lax',
+    sameSite,
     path: '/',
     maxAge: COOKIE_MAX_AGE_MS
   });
 }
 
-export function clearAuthCookies(res, { cookieSecure }) {
+export function setAuthCookies(
+  res,
+  { token, csrfToken, cookieSecure, sameSite = 'lax' }
+) {
+  res.cookie(ADMIN_TOKEN_COOKIE, token, {
+    httpOnly: true,
+    secure: cookieSecure,
+    sameSite,
+    path: '/api/v1',
+    maxAge: COOKIE_MAX_AGE_MS
+  });
+
+  setCsrfCookie(res, { csrfToken, cookieSecure, sameSite });
+}
+
+export function clearAuthCookies(res, { cookieSecure, sameSite = 'lax' }) {
   res.clearCookie(ADMIN_TOKEN_COOKIE, {
     httpOnly: true,
     secure: cookieSecure,
-    sameSite: 'lax',
+    sameSite,
     path: '/api/v1'
   });
   res.clearCookie(CSRF_COOKIE, {
     httpOnly: false,
     secure: cookieSecure,
-    sameSite: 'lax',
+    sameSite,
     path: '/'
   });
 }

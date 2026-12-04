@@ -64,4 +64,24 @@ describe('env validation and database isolation', () => {
       })
     ).toThrow(/ADMIN_SESSION_SECRET/);
   });
+
+  it('defaults COOKIE_SAMESITE to none in production when COOKIE_SECURE is true and validates consistency', () => {
+    const prod = parseEnv({
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/gamingzone',
+      ADMIN_SESSION_SECRET: BASE_SECRET
+    });
+    expect(prod.COOKIE_SECURE).toBe(true);
+    expect(prod.COOKIE_SAMESITE).toBe('none');
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'development',
+        MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/gamingzone',
+        ADMIN_SESSION_SECRET: BASE_SECRET,
+        COOKIE_SECURE: 'false',
+        COOKIE_SAMESITE: 'none'
+      })
+    ).toThrow(/COOKIE_SECURE must be true/);
+  });
 });
